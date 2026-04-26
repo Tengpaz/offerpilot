@@ -80,12 +80,15 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = De
     )
     try:
         payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
-        email: str = payload.get("sub")
-        if email is None:
+        subject = payload.get("sub")
+        if subject is None:
             raise credentials_exception
     except JWTError:
         raise credentials_exception
-    user = db.query(User).filter(User.email == email).first()
+    if isinstance(subject, int) or (isinstance(subject, str) and subject.isdigit()):
+        user = db.query(User).filter(User.id == int(subject)).first()
+    else:
+        user = db.query(User).filter(User.email == subject).first()
     if user is None:
         raise credentials_exception
     return user

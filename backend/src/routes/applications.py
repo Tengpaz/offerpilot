@@ -6,7 +6,7 @@ from ..db.database import get_db
 from ..models.user import User
 from ..models.job import Job
 from ..models.resume import Resume
-from ..models.application import Application
+from ..models.application import Application, ApplicationStatus as ApplicationStatusModel
 from ..routes.auth import get_current_user
 from ..services.application_service import (
     ApplicationService,
@@ -85,6 +85,11 @@ def update_application_status(
     """
     更新投递状态（仅限招聘方角色）
     """
+    try:
+        status_value = ApplicationStatusModel(status_update.status)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid status")
+
     if current_user.role != "recruiter":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -93,7 +98,7 @@ def update_application_status(
     service = ApplicationService(db)
     try:
         application = service.update_application_status(
-            application_id, current_user.id, status_update.status
+            application_id, current_user.id, status_value
         )
         return application
     except ValueError as e:

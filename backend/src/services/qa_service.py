@@ -29,9 +29,10 @@ def generate_mock_answer(question: str, previous_context: Optional[Dict] = None)
             break
     
     # Simple context tracking: store the last keyword and previous question
-    context = {"last_keyword": matched_keyword, "previous_question": question}
+    context = {}
     if previous_context:
         context.update(previous_context)
+    context.update({"last_keyword": matched_keyword, "previous_question": question})
     
     return answer, context
 

@@ -161,4 +161,10 @@ async def analyze_resume(
     if status_str == "error":
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Analysis failed")
 
+    if isinstance(analysis_result.get("score"), dict):
+        analysis_result = {
+            **analysis_result,
+            "score_details": analysis_result["score"],
+            "score": analysis_result["score"].get("overall", 0),
+        }
     return analysis_result

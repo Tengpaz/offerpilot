@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import Mock
-from backend.src.services.analysis_service import analyze_resume_mock
+from src.services.analysis_service import analyze_resume_mock
 
 
 def test_analyze_resume_mock_completeness():

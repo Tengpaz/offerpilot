@@ -1,563 +1,230 @@
 {
-  "milestone": "MVP核心流程可演示",
-  "plan_summary": "本计划旨在实现OfferPilot MVP版本，确保求职者、招聘方和管理员的核心流程可完整跑通并演示。计划优先构建主干数据模型、API接口和基础前端页面，实现用户认证、职位管理、简历上传与Mock解析、投递管理等核心功能。所有智能模块（解析、分析、匹配、问答）在MVP阶段使用基于规则的Mock实现。任务安排遵循“先主干后枝叶”原则，优先保证关键路径可运行，再补充测试、错误处理和文档。",
+  "milestone": "MVP 核心流程可运行与测试修复",
+  "plan_summary": "基于现有代码库，优先修复导致测试和运行失败的配置问题，确保主干流程（求职者注册、登录、职位浏览、简历上传、投递；招聘方登录、职位发布、候选人管理）可运行。然后补充缺失的前端接口单元测试，并完善关键后端服务的测试覆盖。计划分为三个阶段：1) 修复环境与配置；2) 验证并完善核心业务流程；3) 补充接口单元测试与文档。",
   "tasks": [
     {
-      "task_id": "TASK-001",
-      "title": "项目初始化与基础环境搭建",
-      "description": "初始化项目基础结构，创建后端和前端目录树，配置基础开发工具（如.gitignore, pyproject.toml, package.json）和Docker Compose文件，为后续开发搭建环境。",
+      "task_id": "fix-backend-test-import",
+      "title": "修复后端测试导入路径",
+      "description": "修复后端测试导入路径错误。当前 `backend/tests/conftest.py` 中 `from src.main import app` 失败，因为测试运行目录问题。需要修改导入方式或调整 `PYTHONPATH`。同时检查 `backend/src/` 目录结构，确保 `src` 是一个包（有 `__init__.py`）。",
       "impacted_files": [
-        "backend/",
-        "frontend/",
-        "docker-compose.yml",
-        ".gitignore",
-        "README.md"
+        "backend/tests/conftest.py",
+        "backend/src/__init__.py"
       ],
       "done_definition": [
-        "backend/ 和 frontend/ 目录结构按照架构设计中的 directory_tree 创建完成",
-        "backend/pyproject.toml 或 requirements.txt 包含 FastAPI、SQLAlchemy、Pydantic、JWT等核心依赖",
-        "frontend/package.json 包含 React、React Router、Axios、Tailwind CSS 等核心依赖",
-        "docker-compose.yml 文件创建，定义了后端和前端服务",
-        ".gitignore 文件配置合理"
+        "修改 `backend/tests/conftest.py`，将 `from src.main import app` 改为相对导入或使用 `sys.path` 调整。",
+        "确保 `backend/src/__init__.py` 文件存在（可能为空）。",
+        "在 `backend` 目录运行 `pytest` 命令，不再出现 `ModuleNotFoundError: No module named 'src'` 错误。"
       ],
       "depends_on": []
     },
     {
-      "task_id": "TASK-002",
-      "title": "数据库模型定义与迁移",
-      "description": "定义核心数据模型（User, Job, Resume, Application, TaskLog, UserPreference, QASession），使用SQLAlchemy ORM。创建数据库连接配置和Alembic迁移脚本。",
+      "task_id": "fix-frontend-test-discovery",
+      "title": "修复前端测试发现配置",
+      "description": "修复前端测试配置，使其能发现现有的测试文件。当前 `npm test` 报告 `No tests found`，因为测试文件命名模式（如 `Login.test.js`）可能与 `react-scripts` 默认的 `testMatch` 模式不匹配。需要检查并可能更新 `package.json` 中的 `jest` 配置或重命名测试文件。",
       "impacted_files": [
-        "backend/src/models/__init__.py",
-        "backend/src/models/user.py",
-        "backend/src/models/job.py",
-        "backend/src/models/resume.py",
-        "backend/src/models/application.py",
-        "backend/src/models/task_log.py",
-        "backend/src/models/preference.py",
-        "backend/src/models/qa_session.py",
-        "backend/src/db/database.py",
-        "backend/alembic/versions/"
+        "frontend/package.json",
+        "frontend/tests/pages/Login.test.js",
+        "frontend/tests/pages/Register.test.js",
+        "frontend/tests/pages/admin/UserList.test.js",
+        "frontend/tests/pages/jobseeker/ApplicationList.test.js",
+        "frontend/tests/pages/jobseeker/JobList.test.js",
+        "frontend/tests/pages/jobseeker/Preferences.test.js",
+        "frontend/tests/pages/jobseeker/QAChat.test.js",
+        "frontend/tests/pages/jobseeker/ResumeUpload.test.js",
+        "frontend/tests/pages/recruiter/CandidateList.test.js",
+        "frontend/tests/pages/recruiter/JobManage.test.js",
+        "frontend/tests/services/api.test.js",
+        "frontend/tests/utils/axiosConfig.test.js"
       ],
       "done_definition": [
-        "backend/src/models/ 目录下所有模型文件（user.py, job.py, resume.py, application.py, task_log.py, preference.py, qa_session.py）创建完成，包含所有字段定义和关系",
-        "backend/src/db/database.py 创建，包含数据库引擎和会话工厂",
-        "Alembic 初始化完成，生成第一个迁移脚本（versions/），包含所有模型的创建表操作",
-        "运行 `alembic upgrade head` 命令成功，在SQLite中创建所有表"
+        "检查 `frontend/package.json` 中是否存在 `jest` 配置，若无则添加或调整 `testMatch` 以包含 `**/*.test.js` 模式。",
+        "或者，确认现有测试文件（如 `frontend/tests/pages/Login.test.js`）的路径和命名符合 `testMatch` 模式。",
+        "在 `frontend` 目录运行 `npm test -- --watchAll=false --passWithNoTests`，应能发现并运行现有测试，且通过（或至少不因配置失败）。"
       ],
       "depends_on": [
-        "TASK-001"
+        "fix-backend-test-import"
       ]
     },
     {
-      "task_id": "TASK-003",
-      "title": "用户认证与授权API实现",
-      "description": "实现用户注册、登录、获取当前用户信息的API端点。包含密码哈希、JWT令牌生成与验证、基于角色的权限控制基础框架。",
+      "task_id": "verify-backend-unit-tests",
+      "title": "验证并修复后端单元测试",
+      "description": "运行并验证现有后端单元测试，确保核心模型和服务的基础逻辑正确。重点关注 `auth_service`、`job_service`、`resume_service`、`application_service` 的测试覆盖。修复任何因数据模型变更或依赖问题导致的测试失败。",
       "impacted_files": [
-        "backend/src/routes/auth.py",
+        "backend/tests/test_auth.py",
+        "backend/tests/test_jobs.py",
+        "backend/tests/test_resumes.py",
+        "backend/tests/test_applications.py",
+        "backend/tests/test_user.py",
+        "backend/tests/test_admin.py",
+        "backend/tests/test_services/test_analysis.py",
+        "backend/tests/test_services/test_matching.py",
+        "backend/tests/test_services/test_qa.py",
         "backend/src/services/auth_service.py",
-        "backend/src/utils/security.py",
-        "backend/tests/test_auth.py"
-      ],
-      "done_definition": [
-        "backend/src/routes/auth.py 创建，包含 POST /api/auth/register, POST /api/auth/login, GET /api/auth/me 端点",
-        "backend/src/services/auth_service.py 创建，包含用户创建、密码验证、JWT生成逻辑",
-        "backend/src/utils/security.py 创建，包含密码哈希和JWT工具函数",
-        "API端点能成功处理请求：注册新用户、用户登录返回token、通过token获取当前用户信息",
-        "编写并运行针对 auth.py 和 auth_service.py 的单元测试，测试覆盖成功和失败场景"
-      ],
-      "depends_on": [
-        "TASK-002"
-      ]
-    },
-    {
-      "task_id": "TASK-004",
-      "title": "职位管理API实现",
-      "description": "实现职位相关的CRUD API：创建、查询列表（支持搜索筛选）、查询详情、更新、下线（删除）。确保招聘方只能管理自己发布的职位。",
-      "impacted_files": [
-        "backend/src/routes/jobs.py",
         "backend/src/services/job_service.py",
-        "backend/tests/test_jobs.py"
-      ],
-      "done_definition": [
-        "backend/src/routes/jobs.py 创建，包含 GET /api/jobs, POST /api/jobs, GET /api/jobs/:id, PUT /api/jobs/:id, DELETE /api/jobs/:id 端点",
-        "backend/src/services/job_service.py 创建，包含职位创建、查询（含筛选逻辑）、更新、删除的业务逻辑",
-        "API端点能成功处理请求：招聘方发布职位、求职者浏览筛选职位、招聘方编辑自己的职位",
-        "编写并运行针对 jobs.py 和 job_service.py 的单元测试，测试权限控制和筛选逻辑"
-      ],
-      "depends_on": [
-        "TASK-002",
-        "TASK-003"
-      ]
-    },
-    {
-      "task_id": "TASK-005",
-      "title": "简历上传与Mock解析API实现",
-      "description": "实现简历文件上传、Mock解析、简历信息管理的API。包括文件类型/大小验证、本地存储、调用Mock解析器提取结构化数据。",
-      "impacted_files": [
-        "backend/src/routes/resumes.py",
         "backend/src/services/resume_service.py",
-        "backend/src/utils/file_upload.py",
-        "backend/src/utils/resume_parser_mock.py",
-        "backend/tests/test_resumes.py"
-      ],
-      "done_definition": [
-        "backend/src/utils/file_upload.py 创建，包含文件验证和保存逻辑",
-        "backend/src/utils/resume_parser_mock.py 创建，包含从PDF/DOCX文件（或模拟文件）中提取教育经历、技能等字段的Mock函数",
-        "backend/src/routes/resumes.py 创建，包含 POST /api/resumes/upload, GET /api/resumes/:id, PUT /api/resumes/:id 端点",
-        "backend/src/services/resume_service.py 创建，协调文件上传、解析和数据保存",
-        "API端点能成功处理简历上传，返回Mock解析结果，并允许用户更新解析后的数据",
-        "编写并运行针对 resumes.py 和 resume_service.py 的单元测试"
-      ],
-      "depends_on": [
-        "TASK-002",
-        "TASK-003"
-      ]
-    },
-    {
-      "task_id": "TASK-006",
-      "title": "投递管理API实现",
-      "description": "实现投递记录的创建、查询（分求职者和招聘方视角）、状态更新的API。包含状态流转的业务逻辑校验。",
-      "impacted_files": [
-        "backend/src/routes/applications.py",
         "backend/src/services/application_service.py",
-        "backend/tests/test_applications.py"
-      ],
-      "done_definition": [
-        "backend/src/routes/applications.py 创建，包含 POST /api/applications, GET /api/applications, PUT /api/applications/:id/status 端点",
-        "backend/src/services/application_service.py 创建，包含创建投递、查询列表（区分角色）、更新状态（含状态机校验）的逻辑",
-        "API端点能成功处理请求：求职者创建投递、查看自己的投递记录；招聘方查看自己职位的候选人列表并更新候选人状态",
-        "编写并运行针对 applications.py 和 application_service.py 的单元测试，重点测试状态流转规则和权限"
-      ],
-      "depends_on": [
-        "TASK-002",
-        "TASK-003",
-        "TASK-004",
-        "TASK-005"
-      ]
-    },
-    {
-      "task_id": "TASK-007",
-      "title": "用户偏好管理API实现",
-      "description": "实现用户偏好（目标岗位、技能）的获取和更新API。为后续的匹配和推荐提供数据基础。",
-      "impacted_files": [
-        "backend/src/routes/user.py",
         "backend/src/services/user_service.py",
-        "backend/tests/test_user.py"
+        "backend/src/services/admin_service.py"
       ],
       "done_definition": [
-        "backend/src/routes/user.py 创建，包含 GET /api/user/preferences, PUT /api/user/preferences 端点",
-        "backend/src/services/user_service.py 创建（或扩展），包含偏好信息的读写逻辑",
-        "API端点能成功获取和更新当前登录用户的偏好信息",
-        "编写针对 user.py 相关端点的单元测试"
+        "在 `backend` 目录运行 `pytest tests/ -v`，所有现有测试通过（绿色）。",
+        "检查测试覆盖率报告（如果配置了 `pytest-cov`），确保核心 `services/` 目录有基础覆盖。",
+        "如有测试失败，分析原因并修复，更新相关测试文件。"
       ],
       "depends_on": [
-        "TASK-002",
-        "TASK-003"
+        "fix-backend-test-import",
+        "fix-frontend-test-discovery"
       ]
     },
     {
-      "task_id": "TASK-008",
-      "title": "简历分析Mock服务与任务日志",
-      "description": "实现简历分析Mock服务，基于规则对解析后的简历数据进行评分和生成优化建议。实现任务日志记录。",
+      "task_id": "add-frontend-adminService-tests",
+      "title": "补充前端 adminService 单元测试",
+      "description": "为前端服务层文件 `frontend/src/services/adminService.js` 创建单元测试。该文件包含管理员相关的API调用（如获取用户列表、职位列表、任务日志）。测试应模拟 `axios` 请求，验证函数正确调用API并处理响应/错误。",
       "impacted_files": [
-        "backend/src/services/analysis_service.py",
-        "backend/src/services/task_logging.py",
-        "backend/src/routes/resumes.py",
-        "backend/tests/test_services/test_analysis.py"
+        "frontend/src/services/adminService.js",
+        "frontend/src/services/adminService.test.js"
       ],
       "done_definition": [
-        "backend/src/services/analysis_service.py 创建，包含简历评分和生成建议的Mock逻辑",
-        "backend/src/services/task_logging.py 创建，提供记录任务日志的通用函数",
-        "backend/src/routes/resumes.py 扩展，添加 POST /api/resumes/:id/analyze 端点，调用 analysis_service 并记录日志",
-        "调用分析API能返回包含评分和建议的Mock结果，并在 task_logs 表中生成记录",
-        "编写并运行针对 analysis_service.py 的单元测试"
+        "创建测试文件 `frontend/src/services/adminService.test.js`。",
+        "编写测试用例，覆盖 `adminService.js` 中导出的所有函数（如 `getUsers`, `getAllJobs`, `getTaskLogs`）。",
+        "使用 Jest 的 mocking 功能模拟 `axios` 或封装的 `api` 调用。",
+        "测试成功和错误场景（如网络错误、非200响应）。",
+        "运行 `npm test -- --watchAll=false`，新增测试通过。"
       ],
       "depends_on": [
-        "TASK-002",
-        "TASK-003",
-        "TASK-005"
+        "fix-frontend-test-discovery"
       ]
     },
     {
-      "task_id": "TASK-009",
-      "title": "岗位匹配分析Mock服务",
-      "description": "实现岗位-简历匹配度分析Mock服务，计算简历与特定职位的匹配度，输出匹配项和缺失项。",
-      "impacted_files": [
-        "backend/src/services/matching_service.py",
-        "backend/src/routes/jobs.py",
-        "backend/tests/test_services/test_matching.py"
-      ],
-      "done_definition": [
-        "backend/src/services/matching_service.py 创建，包含匹配度计算的Mock逻辑（可考虑用户偏好）",
-        "backend/src/routes/jobs.py 扩展，添加 POST /api/jobs/:jobId/match 端点，调用 matching_service 并记录日志",
-        "调用匹配API能返回包含匹配度百分比、匹配点、缺失点的Mock结果，并在 task_logs 表中生成记录",
-        "编写并运行针对 matching_service.py 的单元测试"
-      ],
-      "depends_on": [
-        "TASK-002",
-        "TASK-003",
-        "TASK-004",
-        "TASK-005",
-        "TASK-007"
-      ]
-    },
-    {
-      "task_id": "TASK-010",
-      "title": "管理端审计API实现",
-      "description": "实现管理员查看用户列表、职位列表、任务日志列表的API端点。确保只有管理员角色可以访问。",
-      "impacted_files": [
-        "backend/src/routes/admin.py",
-        "backend/src/services/admin_service.py",
-        "backend/tests/test_admin.py"
-      ],
-      "done_definition": [
-        "backend/src/routes/admin.py 创建，包含 GET /api/admin/users, GET /api/admin/jobs, GET /api/admin/task-logs 端点",
-        "backend/src/services/admin_service.py 创建，包含相应的数据查询逻辑",
-        "API端点能成功返回分页后的列表数据，且普通用户访问返回403错误",
-        "编写并运行针对 admin.py 的单元测试，测试权限控制"
-      ],
-      "depends_on": [
-        "TASK-002",
-        "TASK-003"
-      ]
-    },
-    {
-      "task_id": "TASK-011",
-      "title": "智能问答Mock服务实现",
-      "description": "实现问答服务Mock，基于预置规则和模板回答求职问题，支持简单的多轮上下文（通过QASession模型）。",
-      "impacted_files": [
-        "backend/src/services/qa_service.py",
-        "backend/src/routes/qa.py",
-        "backend/tests/test_services/test_qa.py"
-      ],
-      "done_definition": [
-        "backend/src/services/qa_service.py 创建，包含基于规则的问题匹配和答案生成Mock逻辑，支持上下文管理",
-        "backend/src/routes/qa.py 创建，包含 POST /api/qa/ask 端点",
-        "调用问答API能返回基于规则的Mock答案，并能根据session_id维护简单的对话上下文",
-        "编写并运行针对 qa_service.py 的单元测试"
-      ],
-      "depends_on": [
-        "TASK-002",
-        "TASK-003"
-      ]
-    },
-    {
-      "task_id": "TASK-012",
-      "title": "前端基础框架与路由搭建",
-      "description": "搭建前端基础框架：创建React应用，配置路由（React Router），设置全局状态管理（如Context），集成UI库（Tailwind CSS），创建基础布局组件。",
-      "impacted_files": [
-        "frontend/src/App.js",
-        "frontend/src/components/Layout.js",
-        "frontend/src/components/Header.js",
-        "frontend/src/components/Footer.js",
-        "frontend/tailwind.config.js",
-        "frontend/src/index.css"
-      ],
-      "done_definition": [
-        "frontend/src/App.js 创建，配置了基础路由",
-        "frontend/src/components/ 目录下创建了 Layout, Header, Footer 等基础组件",
-        "Tailwind CSS 配置完成并生效",
-        "前端应用能成功启动，显示基础布局和导航"
-      ],
-      "depends_on": [
-        "TASK-001"
-      ]
-    },
-    {
-      "task_id": "TASK-013",
-      "title": "前端API服务层封装与单元测试",
-      "description": "创建前端API服务层，封装所有后端接口调用（使用Axios），统一处理请求头（如添加JWT）、响应和错误。",
+      "task_id": "add-frontend-api-js-tests",
+      "title": "补充前端 api.js 单元测试",
+      "description": "为前端核心API封装文件 `frontend/src/services/api.js` 创建单元测试。该文件定义了 `axios` 实例和请求/响应拦截器，并导出了通用的 `get`, `post`, `put`, `delete` 方法。测试应验证拦截器逻辑（如添加token）和基础请求功能。",
       "impacted_files": [
         "frontend/src/services/api.js",
-        "frontend/src/services/auth.js",
-        "frontend/src/services/jobs.js",
-        "frontend/src/services/resumes.js",
-        "frontend/src/services/applications.js",
-        "frontend/src/services/user.js",
-        "frontend/src/services/admin.js",
-        "frontend/src/services/qa.js",
-        "frontend/src/utils/axiosConfig.js",
-        "frontend/tests/services/api.test.js"
+        "frontend/src/services/api.test.js"
       ],
       "done_definition": [
-        "frontend/src/services/api.js (或按模块划分) 创建，包含 auth, jobs, resumes, applications, user, admin, qa 等模块的API函数",
-        "API服务层能正确设置baseURL，在请求头中自动注入Authorization token（从本地存储获取）",
-        "实现统一的响应拦截，处理常见的HTTP错误码并向用户提示",
-        "编写并运行针对 api.js 中关键函数的单元测试（使用Jest和Mock）"
+        "创建测试文件 `frontend/src/services/api.test.js`。",
+        "编写测试用例，验证 `axios` 实例的 `baseURL` 和默认配置。",
+        "测试请求拦截器是否正确添加了认证头（从 `localStorage` 或 `AuthContext`）。",
+        "测试响应拦截器对成功和错误响应的处理（如解析数据、处理常见错误码）。",
+        "运行 `npm test -- --watchAll=false`，新增测试通过。"
       ],
       "depends_on": [
-        "TASK-003",
-        "TASK-012"
+        "fix-frontend-test-discovery"
       ]
     },
     {
-      "task_id": "TASK-014",
-      "title": "用户认证前端页面",
-      "description": "实现用户登录、注册页面，并与后端认证API集成。登录后根据角色跳转到不同首页。",
+      "task_id": "add-frontend-services-index-tests",
+      "title": "补充前端 services/index.js 单元测试",
+      "description": "为前端服务索引文件 `frontend/src/services/index.js` 创建单元测试。该文件重新导出了 `api.js` 和 `adminService.js` 中的方法。测试应验证导出是否正确，并且导入的模块功能正常。",
       "impacted_files": [
-        "frontend/src/pages/Login.js",
-        "frontend/src/pages/Register.js",
-        "frontend/tests/pages/Login.test.js",
-        "frontend/tests/pages/Register.test.js"
+        "frontend/src/services/index.js",
+        "frontend/src/services/index.test.js"
       ],
       "done_definition": [
-        "frontend/src/pages/Login.js 和 Register.js 页面组件创建，包含表单和验证",
-        "页面调用API服务层的登录/注册函数，成功后将token存储并跳转",
-        "实现根据用户角色（从 /api/auth/me 获取）跳转到求职者、招聘方或管理员首页",
-        "编写针对 Login 和 Register 组件的单元测试，模拟API调用"
+        "创建测试文件 `frontend/src/services/index.test.js`。",
+        "编写测试用例，验证从 `index.js` 导入的函数与原始模块中的函数一致。",
+        "可以简单地进行smoke测试，确保导出的对象不为空且包含预期的方法。",
+        "运行 `npm test -- --watchAll=false`，新增测试通过。"
       ],
       "depends_on": [
-        "TASK-012",
-        "TASK-013"
+        "fix-frontend-test-discovery"
       ]
     },
     {
-      "task_id": "TASK-015",
-      "title": "求职者职位浏览与搜索页面",
-      "description": "实现求职者职位浏览、搜索、筛选、排序页面，以及职位详情页面。",
-      "impacted_files": [
-        "frontend/src/pages/jobseeker/JobList.js",
-        "frontend/src/pages/jobseeker/JobDetail.js",
-        "frontend/tests/pages/jobseeker/JobList.test.js"
-      ],
-      "done_definition": [
-        "frontend/src/pages/jobseeker/JobList.js 和 JobDetail.js 页面组件创建",
-        "JobList页面集成搜索框、筛选条件（城市、薪资等）和排序选项，调用 jobs API 获取数据并分页显示",
-        "JobDetail页面展示职位完整信息",
-        "编写针对 JobList 组件的单元测试，测试筛选逻辑和API调用"
-      ],
-      "depends_on": [
-        "TASK-004",
-        "TASK-012",
-        "TASK-013"
-      ]
-    },
-    {
-      "task_id": "TASK-016",
-      "title": "求职者简历管理页面",
-      "description": "实现求职者简历上传、解析结果查看与编辑、触发简历分析的页面。",
-      "impacted_files": [
-        "frontend/src/pages/jobseeker/ResumeUpload.js",
-        "frontend/src/pages/jobseeker/ResumeDetail.js",
-        "frontend/tests/pages/jobseeker/ResumeUpload.test.js"
-      ],
-      "done_definition": [
-        "frontend/src/pages/jobseeker/ResumeUpload.js 和 ResumeDetail.js 页面组件创建",
-        "ResumeUpload页面实现文件选择、上传、显示Mock解析结果并允许编辑保存",
-        "ResumeDetail页面展示简历详情，并提供触发“简历分析”的按钮，显示分析结果（评分和建议）",
-        "编写针对 ResumeUpload 组件的单元测试，测试文件上传和表单交互"
-      ],
-      "depends_on": [
-        "TASK-005",
-        "TASK-008",
-        "TASK-012",
-        "TASK-013"
-      ]
-    },
-    {
-      "task_id": "TASK-017",
-      "title": "求职者投递管理与匹配分析页面",
-      "description": "实现求职者在职位详情页创建投递、查看个人投递记录、更新投递状态的页面。集成岗位匹配分析功能。",
-      "impacted_files": [
-        "frontend/src/pages/jobseeker/JobDetail.js",
-        "frontend/src/pages/jobseeker/ApplicationList.js",
-        "frontend/src/pages/jobseeker/ResumeDetail.js",
-        "frontend/tests/pages/jobseeker/ApplicationList.test.js"
-      ],
-      "done_definition": [
-        "在 JobDetail 页面添加“立即投递”按钮，调用 applications API 创建投递",
-        "创建 frontend/src/pages/jobseeker/ApplicationList.js 页面，展示用户的投递记录和状态",
-        "在 JobDetail 或 ResumeDetail 页面添加“匹配分析”按钮，调用匹配API并显示结果",
-        "实现投递状态更新的交互（如下拉选择）",
-        "编写针对 ApplicationList 组件的单元测试"
-      ],
-      "depends_on": [
-        "TASK-006",
-        "TASK-009",
-        "TASK-012",
-        "TASK-013",
-        "TASK-015",
-        "TASK-016"
-      ]
-    },
-    {
-      "task_id": "TASK-018",
-      "title": "招聘方职位与候选人管理页面",
-      "description": "实现招聘方职位管理（发布、编辑、下线）页面和候选人列表查看与状态标记页面。",
-      "impacted_files": [
-        "frontend/src/pages/recruiter/JobManage.js",
-        "frontend/src/pages/recruiter/CandidateList.js",
-        "frontend/tests/pages/recruiter/JobManage.test.js",
-        "frontend/tests/pages/recruiter/CandidateList.test.js"
-      ],
-      "done_definition": [
-        "frontend/src/pages/recruiter/JobManage.js 和 CandidateList.js 页面组件创建",
-        "JobManage页面提供职位列表、创建新职位、编辑现有职位的功能",
-        "CandidateList页面展示投递了招聘方所发布职位的候选人列表，并提供标记状态的按钮/下拉菜单",
-        "编写针对 JobManage 和 CandidateList 组件的单元测试"
-      ],
-      "depends_on": [
-        "TASK-004",
-        "TASK-006",
-        "TASK-012",
-        "TASK-013"
-      ]
-    },
-    {
-      "task_id": "TASK-019",
-      "title": "管理端审计页面",
-      "description": "实现管理员后台页面，用于查看用户列表、职位列表和任务日志。",
-      "impacted_files": [
-        "frontend/src/pages/admin/UserList.js",
-        "frontend/src/pages/admin/JobList.js",
-        "frontend/src/pages/admin/TaskLogList.js",
-        "frontend/tests/pages/admin/UserList.test.js"
-      ],
-      "done_definition": [
-        "frontend/src/pages/admin/UserList.js, JobList.js, TaskLogList.js 页面组件创建",
-        "各页面调用对应的 admin API 获取数据并以表格等形式展示",
-        "页面仅对管理员角色可见（通过路由守卫或条件渲染）",
-        "编写针对 UserList 组件的单元测试"
-      ],
-      "depends_on": [
-        "TASK-010",
-        "TASK-012",
-        "TASK-013"
-      ]
-    },
-    {
-      "task_id": "TASK-020",
-      "title": "用户偏好与智能问答前端页面",
-      "description": "实现用户偏好设置页面和智能问答聊天界面。",
-      "impacted_files": [
-        "frontend/src/pages/jobseeker/Preferences.js",
-        "frontend/src/pages/jobseeker/QAChat.js",
-        "frontend/tests/pages/jobseeker/Preferences.test.js",
-        "frontend/tests/pages/jobseeker/QAChat.test.js"
-      ],
-      "done_definition": [
-        "frontend/src/pages/jobseeker/Preferences.js 页面创建，用于查看和编辑目标岗位、技能偏好",
-        "frontend/src/pages/jobseeker/QAChat.js 页面创建，提供问答输入框和对话历史展示，调用 qa API",
-        "编写针对 Preferences 和 QAChat 组件的单元测试"
-      ],
-      "depends_on": [
-        "TASK-007",
-        "TASK-011",
-        "TASK-012",
-        "TASK-013"
-      ]
-    },
-    {
-      "task_id": "TASK-021",
-      "title": "后端API集成测试",
-      "description": "为核心后端API路由（auth, jobs, resumes, applications, admin, qa）编写集成测试，模拟HTTP请求并验证响应和数据库状态。",
+      "task_id": "enhance-backend-route-tests",
+      "title": "增强后端路由层单元测试覆盖",
+      "description": "检查并确保所有后端路由文件（如 `auth.py`, `jobs.py`, `resumes.py`, `applications.py`, `admin.py`, `user.py`, `qa.py`）都有对应的路由层单元测试。当前测试目录已有部分，但需确认覆盖完整性。重点补充缺失的路由测试，特别是涉及权限校验和状态流转的端点。",
       "impacted_files": [
         "backend/tests/test_auth.py",
         "backend/tests/test_jobs.py",
         "backend/tests/test_resumes.py",
         "backend/tests/test_applications.py",
         "backend/tests/test_admin.py",
+        "backend/tests/test_user.py",
         "backend/tests/test_qa.py",
-        "backend/pyproject.toml"
+        "backend/src/routes/auth.py",
+        "backend/src/routes/jobs.py",
+        "backend/src/routes/resumes.py",
+        "backend/src/routes/applications.py",
+        "backend/src/routes/admin.py",
+        "backend/src/routes/user.py",
+        "backend/src/routes/qa.py"
       ],
       "done_definition": [
-        "backend/tests/ 目录下创建或完善 test_auth.py, test_jobs.py, test_resumes.py, test_applications.py, test_admin.py, test_qa.py 等集成测试文件",
-        "集成测试覆盖每个端点的成功和失败场景（如无效输入、权限不足）",
-        "使用 pytest 运行所有集成测试并通过",
-        "测试覆盖率（通过 pytest-cov）达到核心业务逻辑的80%以上"
+        "检查 `backend/tests/` 目录，确保每个路由文件（如 `test_auth.py`, `test_jobs.py` 等）都存在，并覆盖主要API端点。",
+        "为任何缺失的关键端点（如 `POST /api/resumes/upload`, `PUT /api/applications/{id}/status`）补充测试用例。",
+        "所有路由测试应使用 `TestClient`，模拟认证用户，并验证响应状态码、数据结构和权限控制。",
+        "运行 `pytest tests/ -v`，所有路由测试通过。"
       ],
       "depends_on": [
-        "TASK-003",
-        "TASK-004",
-        "TASK-005",
-        "TASK-006",
-        "TASK-008",
-        "TASK-009",
-        "TASK-010",
-        "TASK-011"
+        "verify-backend-unit-tests"
       ]
     },
     {
-      "task_id": "TASK-022",
-      "title": "前端组件单元测试",
-      "description": "为关键前端组件（如登录、职位列表、简历上传）编写组件单元测试和用户交互测试。",
+      "task_id": "smoke-test-core-user-journeys",
+      "title": "核心用户旅程冒烟测试",
+      "description": "运行端到端的核心流程冒烟测试，确保主干可运行。使用脚本或手动步骤验证：1) 后端服务可启动（`uvicorn src.main:app`）；2) 前端开发服务器可启动（`npm start`）；3) 能完成求职者注册、登录、浏览职位、上传简历、创建投递；4) 招聘方能登录、发布职位、查看候选人。检查控制台无关键错误。",
       "impacted_files": [
-        "frontend/tests/pages/Login.test.js",
-        "frontend/tests/pages/jobseeker/JobList.test.js",
-        "frontend/tests/pages/jobseeker/ResumeUpload.test.js",
-        "frontend/tests/pages/jobseeker/ApplicationList.test.js",
-        "frontend/tests/pages/recruiter/JobManage.test.js",
-        "frontend/tests/pages/admin/UserList.test.js",
-        "frontend/package.json"
+        "backend/src/main.py",
+        "frontend/src/App.js",
+        "frontend/src/pages/LoginPage.js",
+        "frontend/src/pages/RegisterPage.js",
+        "frontend/src/pages/jobseeker/JobList.js",
+        "frontend/src/pages/jobseeker/ResumeUpload.js",
+        "frontend/src/pages/jobseeker/ApplicationList.js",
+        "frontend/src/pages/recruiter/JobManage.js",
+        "frontend/src/pages/recruiter/CandidateList.js"
       ],
       "done_definition": [
-        "使用 React Testing Library 和 Jest 为已创建的关键页面组件编写测试",
-        "测试覆盖组件渲染、用户事件（点击、输入）、API调用Mock和状态更新",
-        "运行 `npm test` 所有前端测试通过",
-        "关键组件测试覆盖率达标"
+        "在 `backend` 目录运行 `uvicorn src.main:app --reload --host 0.0.0.0 --port 8000`，服务正常启动，无致命错误。",
+        "在 `frontend` 目录运行 `npm start`，开发服务器启动，浏览器可访问 `http://localhost:3000`，无白屏或加载错误。",
+        "通过浏览器或API工具（如curl/Postman）模拟完成上述核心流程的关键步骤，各端点返回预期状态码（200/201等）。",
+        "记录验证结果，如有阻塞性问题，创建相应修复任务。"
       ],
       "depends_on": [
-        "TASK-014",
-        "TASK-015",
-        "TASK-016",
-        "TASK-017",
-        "TASK-018",
-        "TASK-019",
-        "TASK-020"
+        "verify-backend-unit-tests",
+        "enhance-backend-route-tests"
       ]
     },
     {
-      "task_id": "TASK-023",
-      "title": "完善文档与演示指南",
-      "description": "完善项目README文档，包含项目介绍、技术栈、本地开发环境设置步骤（含Docker Compose）、API文档（指向Swagger UI）、测试运行指南和核心流程演示步骤。",
+      "task_id": "update-readme-for-demo",
+      "title": "更新 README 以支持本地演示",
+      "description": "更新项目 `README.md`，包含清晰的本地运行指南、环境配置、测试命令和已知问题。确保评审者能按照步骤成功启动整个应用并复现核心流程。补充关于智能模块（Mock实现）的说明。",
       "impacted_files": [
-        "README.md",
-        "docker-compose.yml",
-        "backend/Dockerfile",
-        "frontend/Dockerfile"
+        "README.md"
       ],
       "done_definition": [
-        "README.md 文件内容完整，包含：项目概述、快速开始（环境要求、安装、启动）、API文档链接、测试说明、演示流程步骤",
-        "按照README的“快速开始”步骤，能成功在本地使用Docker Compose启动整个应用",
-        "后端Swagger UI (/docs) 可访问并展示所有API接口",
-        "文档通过评审，清晰易懂"
+        "更新 `README.md` 文件，包含以下章节：项目简介、技术栈、快速开始（环境准备、安装依赖、数据库迁移、启动前后端）、运行测试、核心功能演示步骤、Docker Compose 使用（如果可用）、项目结构说明、常见问题。",
+        "确保所有命令（如 `pip install`, `npm install`, `alembic upgrade head`, `uvicorn`, `npm start`, `pytest`）经过验证，能在干净环境中执行。",
+        "提供至少一个核心流程（如求职者投递）的逐步演示脚本或说明。",
+        "README 文件内容准确、格式清晰。"
       ],
       "depends_on": [
-        "TASK-001",
-        "TASK-021",
-        "TASK-022"
+        "smoke-test-core-user-journeys"
       ]
     },
     {
-      "task_id": "TASK-024",
-      "title": "端到端冒烟测试与问题修复",
-      "description": "进行端到端（E2E）冒烟测试，模拟求职者、招聘方、管理员的核心用户旅程，验证整个系统是否按预期工作。修复发现的主要问题。",
+      "task_id": "final-test-suite-run",
+      "title": "最终测试套件执行与验证",
+      "description": "运行完整的测试套件，包括前后端所有单元测试，确保通过且覆盖率可接受。生成测试报告（如果配置了）。这是交付前的最终质量检查。",
       "impacted_files": [
-        "所有后端和前端代码",
-        "可选的E2E测试脚本文件"
+        "backend/tests/",
+        "frontend/tests/"
       ],
       "done_definition": [
-        "编写或手动执行测试脚本/步骤，覆盖所有验收标准（AC）中列出的核心流程",
-        "所有核心流程测试通过：求职者从注册到投递，招聘方发布职位和管理候选人，管理员查看审计日志",
-        "关键API错误处理正常，前端有相应提示",
-        "系统在本地演示环境下运行稳定"
+        "在 `backend` 目录运行 `pytest tests/ --cov=src --cov-report=term-missing`，所有测试通过，覆盖率报告显示核心模块（models, services, routes）有基础覆盖。",
+        "在 `frontend` 目录运行 `npm test -- --watchAll=false --coverage --passWithNoTests`，所有测试通过，覆盖率报告生成。",
+        "检查控制台输出，无测试失败或错误。",
+        "如有测试失败，立即修复并重新运行。"
       ],
       "depends_on": [
-        "TASK-003",
-        "TASK-004",
-        "TASK-005",
-        "TASK-006",
-        "TASK-008",
-        "TASK-009",
-        "TASK-010",
-        "TASK-011",
-        "TASK-014",
-        "TASK-015",
-        "TASK-016",
-        "TASK-017",
-        "TASK-018",
-        "TASK-019",
-        "TASK-020"
+        "add-frontend-adminService-tests",
+        "add-frontend-api-js-tests",
+        "add-frontend-services-index-tests",
+        "enhance-backend-route-tests",
+        "update-readme-for-demo"
       ]
     }
   ]

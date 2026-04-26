@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import Mock, patch
 from sqlalchemy.orm import Session
 
-from backend.src.services.qa_service import generate_mock_answer, get_context_from_json, MOCK_KNOWLEDGE_BASE
+from src.services.qa_service import generate_mock_answer, get_context_from_json, MOCK_KNOWLEDGE_BASE
 
 def test_generate_mock_answer_with_keyword():
     """Test answer generation when keyword is present."""

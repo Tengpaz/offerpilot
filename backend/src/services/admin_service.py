@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import List, Optional
+import json
 from ..models.user import User
 from ..models.job import Job
 from ..models.task_log import TaskLog
@@ -84,4 +85,24 @@ def get_task_logs(
     if status:
         query = query.filter(TaskLog.status == status)
     logs = query.offset(skip).limit(limit).all()
-    return [TaskLogResponse.from_orm(log) for log in logs]
+    responses = []
+    for log in logs:
+        input_data = log.input_data
+        output_data = log.output_data
+        if isinstance(input_data, str):
+            input_data = json.loads(input_data)
+        if isinstance(output_data, str):
+            output_data = json.loads(output_data)
+        responses.append(
+            TaskLogResponse(
+                id=log.id,
+                task_type=log.task_type,
+                user_id=log.user_id,
+                input_data=input_data,
+                output_data=output_data,
+                status=log.status,
+                duration_ms=log.duration_ms,
+                created_at=log.created_at,
+            )
+        )
+    return responses

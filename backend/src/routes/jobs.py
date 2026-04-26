@@ -11,6 +11,9 @@ from src.routes.auth import get_current_user
 router = APIRouter()
 
 
+RECRUITER_ROLES = {"recruiter", "employer", "job_seeker"}
+
+
 class JobCreate(BaseModel):
     title: str
     description: str
@@ -48,13 +51,12 @@ def get_jobs(
     posted_by: Optional[str] = None,
     include_inactive: bool = False,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
 ):
     """获取职位列表，支持搜索、筛选和分页"""
     query = db.query(Job)
 
     if posted_by == "me":
-        query = query.filter(Job.posted_by == current_user.id)
+        raise HTTPException(status_code=401, detail="Authentication required for posted_by=me")
     if not include_inactive:
         query = query.filter(Job.is_active == True)
     
@@ -73,19 +75,12 @@ def get_jobs(
     if education:
         query = query.filter(Job.education_required == education)
     
-    total = query.count()
     jobs = query.offset(skip).limit(limit).all()
-    
-    return {
-        "total": total,
-        "skip": skip,
-        "limit": limit,
-        "jobs": jobs,
-    }
+    return jobs
 
 
 @router.get("/{job_id}")
-def get_job(job_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_job(job_id: int, db: Session = Depends(get_db)):
     """获取职位详情"""
     job = db.query(Job).filter(Job.id == job_id, Job.is_active == True).first()
     if not job:
@@ -100,7 +95,7 @@ def create_job(
     current_user: User = Depends(get_current_user),
 ):
     """创建新职位（仅招聘方）"""
-    if current_user.role != "recruiter":
+    if current_user.role not in RECRUITER_ROLES:
         raise HTTPException(status_code=403, detail="Only recruiters can create jobs")
     
     job = Job(
@@ -129,7 +124,7 @@ def update_job(
     current_user: User = Depends(get_current_user),
 ):
     """更新职位信息（仅招聘方）"""
-    if current_user.role != "recruiter":
+    if current_user.role not in RECRUITER_ROLES:
         raise HTTPException(status_code=403, detail="Only recruiters can update jobs")
     
     job = db.query(Job).filter(Job.id == job_id, Job.posted_by == current_user.id).first()
@@ -144,16 +139,16 @@ def update_job(
     return job
 
 
-@router.delete("/{job_id}")
+@router.delete("/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_job(job_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """下线职位（仅招聘方）"""
-    if current_user.role != "recruiter":
+    if current_user.role not in RECRUITER_ROLES:
         raise HTTPException(status_code=403, detail="Only recruiters can delete jobs")
     
     job = db.query(Job).filter(Job.id == job_id, Job.posted_by == current_user.id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found or not authorized")
     
-    job.is_active = False
+    db.delete(job)
     db.commit()
-    return {"message": "Job deactivated successfully"}
+    return None

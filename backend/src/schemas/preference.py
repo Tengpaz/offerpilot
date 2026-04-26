@@ -12,7 +12,8 @@ class PreferenceCreate(PreferenceBase):
 
 
 class PreferenceUpdate(PreferenceBase):
-    pass
+    target_job_title: Optional[str] = None
+    target_skills_json: Optional[List[str]] = None
 
 
 class PreferenceResponse(PreferenceBase):

@@ -2,7 +2,7 @@ from typing import Dict, List, Any, Optional
 from sqlalchemy.orm import Session
 from ..models.job import Job
 from ..models.resume import Resume
-from ..models.user_preference import UserPreference
+from ..models.preference import UserPreference
 from ..models.task_log import TaskLog
 from ..services.task_logging import log_task
 import json
@@ -24,6 +24,11 @@ def calculate_match_mock(job: Job, resume: Resume, preferences: Optional[UserPre
     
     # Extract resume data
     resume_data = resume.parsed_data_json or {}
+    if isinstance(resume_data, str):
+        try:
+            resume_data = json.loads(resume_data)
+        except json.JSONDecodeError:
+            resume_data = {}
     resume_skills = resume_data.get("skills", [])
     resume_experience = resume_data.get("experience", [])
     resume_education = resume_data.get("education", [])

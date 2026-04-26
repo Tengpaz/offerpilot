@@ -3,12 +3,15 @@ from sqlalchemy.orm import Session
 from typing import Optional
 import uuid
 import json
+from datetime import datetime
 
 from ..db.database import get_db
 from ..models.user import User
 from ..models.qa_session import QASession
 from ..routes.auth import get_current_user
 from ..schemas.qa_schemas import QARequest, QAResponse, QASession as QASessionSchema
+from ..services.qa_service import generate_mock_answer, get_context_from_json
+from ..services.task_logging import log_task
 
 router = APIRouter(prefix="/api/qa", tags=["qa"])
 
@@ -34,6 +37,9 @@ def ask_question(
     Ask a question about job search.
     Supports multi-turn conversation via session_id.
     """
+    if not request.question.strip():
+        raise HTTPException(status_code=400, detail="question must not be empty")
+
     # Get or create session
     session_id = request.session_id
     if not session_id:
@@ -47,25 +53,9 @@ def ask_question(
             QASession.user_id == current_user.id
         ).order_by(QASession.created_at.desc()).first()
         if prev_session and prev_session.context_json:
-            try:
-                previous_context = json.loads(prev_session.context_json)
-            except json.JSONDecodeError:
-                previous_context = {}
-    
-    # Mock answer generation based on keywords
-    question_lower = request.question.lower()
-    answer = MOCK_KNOWLEDGE_BASE["default"]
-    matched_keyword = "default"
-    
-    for keyword, response in MOCK_KNOWLEDGE_BASE.items():
-        if keyword in question_lower:
-            answer = response
-            matched_keyword = keyword
-            break
-    
-    # Simple context tracking: store the last keyword
-    context = {"last_keyword": matched_keyword, "previous_question": request.question}
-    context.update(previous_context)  # Merge with previous context
+            previous_context = get_context_from_json(prev_session.context_json)
+
+    answer, context = generate_mock_answer(request.question, previous_context)
     
     # Save to database
     qa_session = QASession(
@@ -73,11 +63,20 @@ def ask_question(
         session_id=session_id,
         question=request.question,
         answer=answer,
-        context_json=json.dumps(context)
+        context_json=json.dumps(context),
+        created_at=datetime.utcnow(),
     )
     db.add(qa_session)
     db.commit()
     db.refresh(qa_session)
+    log_task(
+        db=db,
+        task_type="qa",
+        user_id=current_user.id,
+        input_data={"question": request.question, "session_id": session_id},
+        output_data={"answer": answer},
+        status="success",
+    )
     
     return QAResponse(
         answer=answer,

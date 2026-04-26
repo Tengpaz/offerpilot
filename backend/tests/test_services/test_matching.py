@@ -1,12 +1,12 @@
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from backend.src.db.database import Base
-from backend.src.models.job import Job
-from backend.src.models.resume import Resume
-from backend.src.models.user import User
-from backend.src.models.user_preference import UserPreference
-from backend.src.services.matching_service import calculate_match_mock, match_job_resume
+from src.db.database import Base
+from src.models.job import Job
+from src.models.resume import Resume
+from src.models.user import User
+from src.models.preference import UserPreference
+from src.services.matching_service import calculate_match_mock, match_job_resume
 import json
 
 # Setup in-memory SQLite database for testing
@@ -14,7 +14,7 @@ SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def db():
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
@@ -106,7 +106,7 @@ def test_match_job_resume_success(db, sample_user, sample_job, sample_resume):
     result = match_job_resume(db, sample_job.id, sample_resume.id, sample_user.id)
     assert "match_percentage" in result
     # Check that a task log was created
-    from backend.src.models.task_log import TaskLog
+    from src.models.task_log import TaskLog
     log = db.query(TaskLog).filter(TaskLog.task_type == "job_resume_match").first()
     assert log is not None
     assert log.user_id == sample_user.id

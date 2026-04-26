@@ -16,7 +16,7 @@ class ApplicationCreate(BaseModel):
 
 
 class ApplicationUpdateStatus(BaseModel):
-    status: ApplicationStatus
+    status: str
 
 
 class ApplicationResponse(BaseModel):
@@ -26,7 +26,7 @@ class ApplicationResponse(BaseModel):
     resume_id: int
     status: ApplicationStatus
     applied_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -43,7 +43,7 @@ class ApplicationListResponse(BaseModel):
     resume_id: int
     status: ApplicationStatus
     applied_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -155,7 +155,7 @@ class ApplicationService:
         return [ApplicationListResponse.from_orm(app) for app in applications]
 
     def update_application_status(
-        self, application_id: int, recruiter_id: int, new_status: ApplicationStatus
+        self, application_id: int, recruiter_id: int, new_status: ApplicationStatus | str
     ) -> Application:
         """
         更新投递状态，校验：
@@ -163,6 +163,11 @@ class ApplicationService:
         - 职位必须由当前招聘方发布
         - 状态流转必须合法（使用状态机）
         """
+        try:
+            new_status = ApplicationStatus(new_status)
+        except ValueError:
+            raise ValueError(f"Invalid status: {new_status}")
+
         application = self.db.query(Application).filter(Application.id == application_id).first()
         if not application:
             raise ValueError("Application not found")

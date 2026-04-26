@@ -3,15 +3,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from unittest.mock import patch
 
-from ..main import app
-from ..models.user import User
-from ..models.preference import UserPreference
-from ..utils.security import create_access_token
-
-client = TestClient(app)
+from src.main import app
+from src.models.user import User
+from src.models.preference import UserPreference
+from src.utils.security import create_access_token
 
 
-def test_get_preferences_success(db_session: Session):
+def test_get_preferences_success(client, db_session: Session):
     """测试成功获取用户偏好信息"""
     # 创建测试用户
     user = User(email="test@example.com", password_hash="hashed", role="job_seeker")
@@ -40,7 +38,7 @@ def test_get_preferences_success(db_session: Session):
     assert data["user_id"] == user.id
 
 
-def test_get_preferences_create_default(db_session: Session):
+def test_get_preferences_create_default(client, db_session: Session):
     """测试获取不存在的偏好时创建默认记录"""
     # 创建测试用户
     user = User(email="test2@example.com", password_hash="hashed", role="job_seeker")
@@ -68,7 +66,7 @@ def test_get_preferences_create_default(db_session: Session):
     assert preference is not None
 
 
-def test_update_preferences_success(db_session: Session):
+def test_update_preferences_success(client, db_session: Session):
     """测试成功更新用户偏好信息"""
     # 创建测试用户
     user = User(email="test3@example.com", password_hash="hashed", role="job_seeker")
@@ -102,7 +100,7 @@ def test_update_preferences_success(db_session: Session):
     assert preference.target_skills_json == ["Python", "SQL", "Machine Learning"]
 
 
-def test_update_preferences_partial(db_session: Session):
+def test_update_preferences_partial(client, db_session: Session):
     """测试部分更新用户偏好信息"""
     # 创建测试用户和初始偏好
     user = User(email="test4@example.com", password_hash="hashed", role="job_seeker")
@@ -134,7 +132,7 @@ def test_update_preferences_partial(db_session: Session):
     assert data["target_skills_json"] == ["Docker", "Kubernetes"]  # 保持不变
 
 
-def test_update_preferences_unauthorized():
+def test_update_preferences_unauthorized(client):
     """测试未授权访问更新偏好接口"""
     update_data = {
         "target_job_title": "Test",
@@ -149,7 +147,7 @@ def test_update_preferences_unauthorized():
     assert response.status_code == 401
 
 
-def test_get_preferences_unauthorized():
+def test_get_preferences_unauthorized(client):
     """测试未授权访问获取偏好接口"""
     response = client.get("/api/user/preferences")
     
