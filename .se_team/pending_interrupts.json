@@ -1,0 +1,89 @@
+[
+  [
+    {
+      "value": {
+        "stage": "test_command_review",
+        "summary": {
+          "runtime": {
+            "workspace": "./offerpilot",
+            "mode": "init",
+            "qa_round": "0",
+            "test_command_policy": "review",
+            "test_sandbox": "disabled",
+            "test_sandbox_image": ""
+          },
+          "command_plan": {
+            "setup": [
+              "cd backend && pip install -r requirements.txt",
+              "cd frontend && npm install"
+            ],
+            "run": [
+              "cd frontend && npm start"
+            ],
+            "validation": [
+              "cd backend && pytest",
+              "cd frontend && npm test -- --watchAll=false"
+            ]
+          },
+          "command_sources": {
+            "cd backend && pip install -r requirements.txt": "architecture",
+            "cd frontend && npm install": "architecture",
+            "cd frontend && npm start": "architecture",
+            "cd backend && pytest": "architecture",
+            "cd frontend && npm test -- --watchAll=false": "architecture"
+          }
+        },
+        "message": "Review test commands and decide to run, skip, or override.",
+        "expected_format": {
+          "approved": true,
+          "feedback": "optional feedback",
+          "skipped_commands": [
+            "optional command to skip"
+          ],
+          "setup_commands": [
+            "optional replacement setup commands"
+          ],
+          "run_commands": [
+            "optional replacement run commands"
+          ],
+          "validation_commands": [
+            "optional replacement validation commands"
+          ],
+          "phase_decisions": {
+            "setup": {
+              "approved": true,
+              "feedback": "optional phase feedback",
+              "commands": [
+                "optional setup override"
+              ],
+              "skipped_commands": [
+                "optional setup command to skip"
+              ]
+            },
+            "run": {
+              "approved": true,
+              "feedback": "optional phase feedback",
+              "commands": [
+                "optional run override"
+              ],
+              "skipped_commands": [
+                "optional run command to skip"
+              ]
+            },
+            "validation": {
+              "approved": true,
+              "feedback": "optional phase feedback",
+              "commands": [
+                "optional validation override"
+              ],
+              "skipped_commands": [
+                "optional validation command to skip"
+              ]
+            }
+          }
+        }
+      },
+      "id": "cfdf9b11819666c2c0d57bae65d09e60"
+    }
+  ]
+]

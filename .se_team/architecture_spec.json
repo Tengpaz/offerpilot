@@ -1,0 +1,79 @@
+{
+  "tech_stack": [
+    "Backend: Python, FastAPI (or Flask), SQLAlchemy, Alembic, Pydantic, JWT",
+    "Database: SQLite (development/demo), PostgreSQL (optional for production)",
+    "Frontend: React (or Vue.js), Axios, React Router (or Vue Router), Tailwind CSS (or similar)",
+    "File Handling: python-multipart, PyPDF2 / python-docx (for mock parsing)",
+    "Testing: pytest, pytest-cov, React Testing Library / Jest",
+    "Containerization: Docker, Docker Compose",
+    "Development Tools: Black, Flake8, Prettier, ESLint"
+  ],
+  "architecture_overview": "OfferPilot 采用前后端分离的 Web 应用架构。前端为单页应用（SPA），负责用户界面和交互。后端为 RESTful API 服务，处理业务逻辑、数据持久化和智能能力（MVP 阶段为 Mock）。数据库使用 SQLite（开发/演示）以简化本地运行。核心智能模块（解析器、分析器、匹配引擎、问答引擎）设计为可插拔的服务接口，MVP 阶段由基于规则和模板的 Mock 实现。系统通过基于角色的访问控制（RBAC）管理三种用户（求职者、招聘方、管理员）的权限。整体架构强调模块化、可测试性和可扩展性，确保核心流程可演示。",
+  "directory_tree": "offerpilot/\n├── backend/\n│   ├── src/\n│   │   ├── main.py\n│   │   ├── config.py\n│   │   ├── models/\n│   │   │   ├── __init__.py\n│   │   │   ├── user.py\n│   │   │   ├── job.py\n│   │   │   ├── resume.py\n│   │   │   ├── application.py\n│   │   │   ├── task_log.py\n│   │   │   ├── preference.py\n│   │   │   └── qa_session.py\n│   │   ├── routes/\n│   │   │   ├── __init__.py\n│   │   │   ├── auth.py\n│   │   │   ├── jobs.py\n│   │   │   ├── resumes.py\n│   │   │   ├── applications.py\n│   │   │   ├── admin.py\n│   │   │   ├── qa.py\n│   │   │   └── user.py\n│   │   ├── services/\n│   │   │   ├── __init__.py\n│   │   │   ├── auth_service.py\n│   │   │   ├── job_service.py\n│   │   │   ├── resume_service.py\n│   │   │   ├── analysis_service.py\n│   │   │   ├── matching_service.py\n│   │   │   ├── qa_service.py\n│   │   │   └── task_logging.py\n│   │   ├── utils/\n│   │   │   ├── __init__.py\n│   │   │   ├── file_upload.py\n│   │   │   ├── resume_parser_mock.py\n│   │   │   └── security.py\n│   │   └── db/\n│   │       ├── __init__.py\n│   │       ├── database.py\n│   │       └── migrations/\n│   ├── tests/\n│   │   ├── __init__.py\n│   │   ├── test_auth.py\n│   │   ├── test_jobs.py\n│   │   ├── test_resumes.py\n│   │   ├── test_applications.py\n│   │   └── test_services/\n│   ├── requirements.txt\n│   ├── pyproject.toml\n│   └── Dockerfile\n├── frontend/\n│   ├── public/\n│   ├── src/\n│   │   ├── components/\n│   │   ├── pages/\n│   │   ├── services/\n│   │   ├── utils/\n│   │   └── App.js\n│   ├── package.json\n│   └── Dockerfile\n├── docker-compose.yml\n├── README.md\n└── .gitignore",
+  "key_components": [
+    "Backend API Server (FastAPI/Flask): 提供 RESTful API，处理 HTTP 请求，路由分发，认证授权，数据验证。",
+    "Database Layer (SQLAlchemy): 数据模型定义，数据库连接，CRUD 操作，迁移管理。",
+    "Authentication & Authorization Middleware: 基于 JWT 的认证，RBAC 权限检查。",
+    "Resume Parser Mock: 模拟解析 PDF/DOCX 简历，提取结构化字段。",
+    "Resume Analyzer Mock: 基于规则对简历进行评分和生成优化建议。",
+    "Job-Resume Matcher Mock: 计算简历与岗位的匹配度，输出匹配项和缺失项。",
+    "QA Engine Mock: 基于预置知识库和规则回答求职问题，支持多轮上下文。",
+    "File Upload Handler: 处理简历文件上传，大小和类型验证，本地存储。",
+    "Task Logging Service: 记录关键任务（分析、匹配）的日志。",
+    "Frontend SPA (React/Vue): 用户界面，API 调用，状态管理，路由。",
+    "Admin Dashboard: 管理员查看用户、职位、任务日志的界面。"
+  ],
+  "data_models": [
+    "User(id, email, phone, password_hash, role, created_at, updated_at)",
+    "Job(id, title, description, company, city, salary_min, salary_max, experience_required, education_required, is_active, posted_by, created_at, updated_at)",
+    "Resume(id, user_id, file_path, file_name, parsed_data_json, version, created_at, updated_at)",
+    "Application(id, job_id, user_id, resume_id, status, applied_at, updated_at)",
+    "TaskLog(id, task_type, user_id, input_data, output_data, status, duration_ms, created_at)",
+    "UserPreference(id, user_id, target_job_title, target_skills_json, created_at, updated_at)",
+    "QASession(id, user_id, session_id, question, answer, context_json, created_at)"
+  ],
+  "api_or_interfaces": [
+    "POST /api/auth/register",
+    "POST /api/auth/login",
+    "GET /api/auth/me",
+    "GET /api/jobs",
+    "POST /api/jobs",
+    "GET /api/jobs/:id",
+    "PUT /api/jobs/:id",
+    "DELETE /api/jobs/:id",
+    "POST /api/resumes/upload",
+    "GET /api/resumes/:id",
+    "PUT /api/resumes/:id",
+    "POST /api/resumes/:id/analyze",
+    "POST /api/jobs/:jobId/match",
+    "POST /api/applications",
+    "GET /api/applications",
+    "PUT /api/applications/:id/status",
+    "GET /api/admin/users",
+    "GET /api/admin/jobs",
+    "GET /api/admin/task-logs",
+    "POST /api/qa/ask",
+    "GET /api/user/preferences",
+    "PUT /api/user/preferences"
+  ],
+  "setup_commands": [
+    "cd backend && pip install -r requirements.txt",
+    "cd backend && alembic upgrade head",
+    "cd frontend && npm install"
+  ],
+  "run_commands": [
+    "cd backend && uvicorn src.main:app --reload --host 0.0.0.0 --port 8000",
+    "cd frontend && npm start"
+  ],
+  "validation_commands": [
+    "cd backend && pytest",
+    "cd frontend && npm test -- --watchAll=false"
+  ],
+  "quality_controls": [
+    "Backend unit tests for core services (auth, job, resume, application).",
+    "Backend integration tests for key API endpoints.",
+    "Frontend unit tests for critical components and API service modules.",
+    "Code linting and formatting checks.",
+    "API schema validation using OpenAPI/Swagger."
+  ]
+}

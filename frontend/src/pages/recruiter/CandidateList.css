@@ -1,0 +1,21 @@
+.candidate-list {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.candidate-list h1 {
+  margin-bottom: 20px;
+}
+
+.candidates-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.loading {
+  text-align: center;
+  padding: 40px;
+  font-size: 18px;
+}
